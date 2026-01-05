@@ -1,0 +1,996 @@
+{
+  "name": "Tour Booking System",
+  "nodes": [
+    {
+      "parameters": {
+        "form": "260044651810448"
+      },
+      "type": "n8n-nodes-base.jotFormTrigger",
+      "typeVersion": 1,
+      "position": [
+        -464,
+        -160
+      ],
+      "id": "636d5afb-29cc-45bf-8756-4a92dd67235c",
+      "name": "Jotform Trigger",
+      "webhookId": "f0f0a37d-2375-4ce3-bd83-bf0c1f12bc8d",
+      "credentials": {
+        "jotFormApi": {
+          "id": "UErUS6uCng1cKCdz",
+          "name": "teasy"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d4252f13-d297-47b7-b2a8-8232f118c46d",
+              "name": "Full Name",
+              "value": "={{ $json['Full Name'].first }} {{ $json['Full Name'].last }}",
+              "type": "string"
+            },
+            {
+              "id": "e4c3644c-895e-4a32-802f-533b8285696d",
+              "name": "Country",
+              "value": "={{ $json['Your Tour Destination'].country }}",
+              "type": "string"
+            },
+            {
+              "id": "6c05dbb7-678c-4756-9b40-bf2335b49195",
+              "name": "City",
+              "value": "={{ $json['Your Tour Destination'].city }}",
+              "type": "string"
+            },
+            {
+              "id": "1c4b1627-83f1-47fe-b681-870c235d00a2",
+              "name": "Phone",
+              "value": "={{ $json['Phone Number'].full }}",
+              "type": "string"
+            },
+            {
+              "id": "e1172783-7880-470a-b9e5-9281e3749248",
+              "name": "Email",
+              "value": "={{ $json.Email }}",
+              "type": "string"
+            },
+            {
+              "id": "e40e55d4-548e-4fdd-aa7d-629e9b4cbb11",
+              "name": "=Journey - Date andTime",
+              "value": "={{ $json['Journey - Date andTime'].day }}/{{ $json['Journey - Date andTime'].month }}/{{ $json['Journey - Date andTime'].year }}",
+              "type": "string"
+            },
+            {
+              "id": "24cc9f28-98b6-441a-a3c7-2dd84ed368d1",
+              "name": "Tour Duration(days)",
+              "value": "={{ $json['Tour Duration(days)'] }}",
+              "type": "string"
+            },
+            {
+              "id": "b11f29e9-05e6-450c-add9-f42f3827f626",
+              "name": "Number of People",
+              "value": "={{ $json['Number of People'] }}",
+              "type": "string"
+            },
+            {
+              "id": "1708c611-abb2-48bb-aad4-77d3ff0408d4",
+              "name": "Need Guide?",
+              "value": "={{ $json['Need Guide?'] }}",
+              "type": "string"
+            },
+            {
+              "id": "42a33dff-7e57-4cb4-a295-0a19240d9776",
+              "name": "Do you have any special request? ",
+              "value": "={{ $json['Do you have any special request? '] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -240,
+        -160
+      ],
+      "id": "018c8ab6-439d-45df-a822-e52bd35b5312",
+      "name": "Required Data"
+    },
+    {
+      "parameters": {
+        "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [
+        352,
+        64
+      ],
+      "id": "7860de7c-3e4c-423e-a8e4-4a2787887930",
+      "name": "Tavily",
+      "credentials": {
+        "tavilyApi": {
+          "id": "WxHrZlEXpTsFw7FA",
+          "name": "Personal"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Country : {{ $json.fields.Country }}\nCity: {{ $json.fields.City }}\n",
+        "options": {
+          "systemMessage": "=## Overview\nYou are an expert hotel researcher. Who can search and suggest the best 5 hotels based on the user's provided country and city.\n\n## Role\n- Search the best hotel on google based on provided City and Country based on the review and suggestyion.\n- Suggest top 5 hotels for stay.\n- Provide an well formatted html code for email.\n\n## Tools\n- Must use the Tavily before suggest any hotel.\n\n** Only provide the html code.Don't provide this extra\"```html\\n\""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        208,
+        -160
+      ],
+      "id": "ba86f497-5bc6-486c-a5db-c66cc2e1aafa",
+      "name": "Hotel Researcher"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        224,
+        64
+      ],
+      "id": "03808e7a-8822-4690-8433-1d1994e7e033",
+      "name": "2.5 Flash",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "6sbCQiuU22BDcUgt",
+          "name": "rafid"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "={{ $json.data.email }}",
+        "subject": "=Hotel Suggestion for your recent tour booking in- {{ $('Required Data').item.json.City }},{{ $('Required Data').item.json.Country }}",
+        "message": "={{ $('Hotel Researcher').item.json.output }}",
+        "responseType": "customForm",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Which One wil bw best for you?",
+              "placeholder": "Type your prefered one",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeAmount": 45,
+              "resumeUnit": "minutes"
+            }
+          },
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1008,
+        -160
+      ],
+      "id": "72441aea-49a7-4d8c-aba1-538e169b852a",
+      "name": "Suggestion Approval",
+      "webhookId": "57b2a8e4-0f19-4bba-b495-1ff1e206e75e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "qXR7EVKkUSeeKuQ9",
+          "name": "Personal"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4bac96ab-9301-4d43-81f4-f072d83ef156",
+              "leftValue": "={{ $json.data.mx_record }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        784,
+        -160
+      ],
+      "id": "17301d38-d32b-48ca-b12e-4db792a1087c",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appaLawmlD1w2JBD6",
+          "mode": "list",
+          "cachedResultName": "KraftVen",
+          "cachedResultUrl": "https://airtable.com/appaLawmlD1w2JBD6"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblNzGv9pgKXKeHN9",
+          "mode": "list",
+          "cachedResultName": "Travel Planner",
+          "cachedResultUrl": "https://airtable.com/appaLawmlD1w2JBD6/tblNzGv9pgKXKeHN9"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $json['Full Name'] }}",
+            "Country": "={{ $json.Country }}",
+            "City": "={{ $json.City }}",
+            "Phone": "={{ $json.Phone }}",
+            "Journey Date": "={{ $json['Journey - Date andTime'] }}",
+            "Tour Duration (Days)": "={{ $json['Tour Duration(days)'] }}",
+            "Persson": "={{ $json['Number of People'] }}",
+            "Need guide": "={{ $json['Need Guide?'] }}",
+            "Special Request": "={{ $json['Do you have any special request? '] }}",
+            "Email": "={{ $json.Email }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Country",
+              "displayName": "Country",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "City",
+              "displayName": "City",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Journey Date",
+              "displayName": "Journey Date",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Tour Duration (Days)",
+              "displayName": "Tour Duration (Days)",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Persson",
+              "displayName": "Persson",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Need guide",
+              "displayName": "Need guide",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Yes",
+                  "value": "Yes"
+                },
+                {
+                  "name": "No",
+                  "value": "No"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Special Request",
+              "displayName": "Special Request",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Selected Hotel",
+              "displayName": "Selected Hotel",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        -16,
+        -160
+      ],
+      "id": "afc7ce0e-fe6d-4ac6-8669-57d02c5bbfa8",
+      "name": "Create a record",
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "AXUNsio3Nxt7axHe",
+          "name": "KraftVen"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.mails.so/v1/validate",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "email",
+              "value": "={{ $('Required Data').item.json.Email }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-mails-api-key",
+              "value": "69a3815d-d480-4faf-8824-b1e5c5638fa2"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        560,
+        -160
+      ],
+      "id": "07c52e8f-d1bd-4630-90c5-c8b9ed9be879",
+      "name": "Email Validator"
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "Company": "KraftVen",
+        "lastName": "Rohanur",
+        "additionalFields": {
+          "Address": {
+            "address_fields": {
+              "City": "={{ $('Required Data').item.json.City }}",
+              "Country": "={{ $('Required Data').item.json.Country }}"
+            }
+          },
+          "Description": "={{ $('Required Data').item.json['Do you have any special request? '] }}",
+          "Email": "={{ $json.data.email }}",
+          "Full_Name": "={{ $('Required Data').item.json['Full Name'] }}",
+          "Mobile": "={{ $('Required Data').item.json.Phone }}"
+        }
+      },
+      "type": "n8n-nodes-base.zohoCrm",
+      "typeVersion": 1,
+      "position": [
+        1008,
+        -352
+      ],
+      "id": "ac240114-0c0b-401a-9d44-c11853598024",
+      "name": "Create a lead",
+      "credentials": {
+        "zohoOAuth2Api": {
+          "id": "gbLfDyWKBjwduBlz",
+          "name": "teasy"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "appaLawmlD1w2JBD6",
+          "mode": "list",
+          "cachedResultName": "KraftVen",
+          "cachedResultUrl": "https://airtable.com/appaLawmlD1w2JBD6"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblNzGv9pgKXKeHN9",
+          "mode": "list",
+          "cachedResultName": "Travel Planner",
+          "cachedResultUrl": "https://airtable.com/appaLawmlD1w2JBD6/tblNzGv9pgKXKeHN9"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email": "={{ $('If').item.json.data.email }}",
+            "Selected Place": "={{ $json.data['Which One wil bw best for you?'] }}"
+          },
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Country",
+              "displayName": "Country",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "City",
+              "displayName": "City",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Journey Date",
+              "displayName": "Journey Date",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Tour Duration (Days)",
+              "displayName": "Tour Duration (Days)",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Persson",
+              "displayName": "Persson",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Need guide",
+              "displayName": "Need guide",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Yes",
+                  "value": "Yes"
+                },
+                {
+                  "name": "No",
+                  "value": "No"
+                }
+              ],
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Special Request",
+              "displayName": "Special Request",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Selected Place",
+              "displayName": "Selected Place",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1232,
+        -160
+      ],
+      "id": "2978591e-80b9-48f1-8fb4-e4d906955793",
+      "name": "Add Selected place",
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "AXUNsio3Nxt7axHe",
+          "name": "KraftVen"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "appaLawmlD1w2JBD6",
+          "mode": "list",
+          "cachedResultName": "KraftVen",
+          "cachedResultUrl": "https://airtable.com/appaLawmlD1w2JBD6"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblNzGv9pgKXKeHN9",
+          "mode": "list",
+          "cachedResultName": "Travel Planner",
+          "cachedResultUrl": "https://airtable.com/appaLawmlD1w2JBD6/tblNzGv9pgKXKeHN9"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $('Required Data').item.json['Full Name'] }}",
+            "Email": "Invalid email"
+          },
+          "matchingColumns": [
+            "Name"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Country",
+              "displayName": "Country",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "City",
+              "displayName": "City",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Journey Date",
+              "displayName": "Journey Date",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Tour Duration (Days)",
+              "displayName": "Tour Duration (Days)",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Persson",
+              "displayName": "Persson",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Need guide",
+              "displayName": "Need guide",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Yes",
+                  "value": "Yes"
+                },
+                {
+                  "name": "No",
+                  "value": "No"
+                }
+              ],
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Special Request",
+              "displayName": "Special Request",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Selected Hotel",
+              "displayName": "Selected Hotel",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1008,
+        32
+      ],
+      "id": "50574096-c2f4-4b16-bfad-e06b95af63ef",
+      "name": "Email Validation",
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "AXUNsio3Nxt7axHe",
+          "name": "KraftVen"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Jotform Trigger": {
+      "main": [
+        [
+          {
+            "node": "Required Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Required Data": {
+      "main": [
+        [
+          {
+            "node": "Create a record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tavily": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hotel Researcher",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hotel Researcher": {
+      "main": [
+        [
+          {
+            "node": "Email Validator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2.5 Flash": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Hotel Researcher",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Suggestion Approval": {
+      "main": [
+        [
+          {
+            "node": "Add Selected place",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Suggestion Approval",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Create a lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a record": {
+      "main": [
+        [
+          {
+            "node": "Hotel Researcher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Validator": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a lead": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "1cdbcc66-d47c-43af-bb39-61bd6eb88794",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5f00bba974abf03cb5183d4d65f8a9645a781b04770df6a7d08284fca87d50b3"
+  },
+  "id": "Jp6UTzfyw7tmUpHJ",
+  "tags": []
+}
